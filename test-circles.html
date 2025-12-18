@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Circles Logic</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <style>
+        #map { height: 400px; width: 100%; }
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .info { margin: 10px 0; padding: 10px; background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <h2>Leaflet Circles Test</h2>
+    <div class="info">
+        <strong>Rules:</strong><br>
+        • Red circles: High urgency present<br>
+        • Orange circles: Mixed urgency<br>
+        • Yellow circles: Low urgency only<br>
+        • Circles appear for: High urgency OR 3+ grievances in area
+    </div>
+    <div id="map"></div>
+    
+    <script>
+        // Test data matching your database structure
+        const testGrievances = [
+            { id: '1', area: 'Vijay Nagar', urgency: 'high', latitude: 22.7196, longitude: 75.8572 },
+            { id: '2', area: 'Vijay Nagar', urgency: 'medium', latitude: 22.7196, longitude: 75.8572 },
+            { id: '3', area: 'Sector 12', urgency: 'low', latitude: 22.7244, longitude: 75.8801 },
+            { id: '4', area: 'Sector 12', urgency: 'low', latitude: 22.7244, longitude: 75.8801 },
+            { id: '5', area: 'Sector 12', urgency: 'medium', latitude: 22.7244, longitude: 75.8801 },
+            { id: '6', area: 'Old Town', urgency: 'high', latitude: 22.717, longitude: 75.8339 }
+        ];
+
+        // Initialize map
+        const map = L.map('map').setView([22.7196, 75.8577], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Group by area
+        const grouped = {};
+        testGrievances.forEach(g => {
+            if (!grouped[g.area]) grouped[g.area] = [];
+            grouped[g.area].push(g);
+        });
+
+        console.log('Grouped:', grouped);
+
+        // Render circles
+        Object.values(grouped).forEach(group => {
+            const { latitude, longitude, area } = group[0];
+            const count = group.length;
+            const hasHigh = group.some(g => g.urgency === 'high');
+            const highCount = group.filter(g => g.urgency === 'high').length;
+
+            console.log(`Area: ${area}, Count: ${count}, HasHigh: ${hasHigh}`);
+
+            // Apply rules
+            if (hasHigh || count >= 3) {
+                const radius = 200 + (count * 100);
+                const color = hasHigh ? 'red' : (group.some(g => g.urgency === 'medium') ? 'orange' : 'yellow');
+                
+                console.log(`Creating circle: ${area}, radius: ${radius}, color: ${color}`);
+
+                L.circle([latitude, longitude], {
+                    radius,
+                    color,
+                    fillColor: color,
+                    fillOpacity: 0.5,
+                    weight: 2
+                }).bindPopup(`
+                    <b>${area}</b><br/>
+                    Total: ${count}<br/>
+                    High urgency: ${highCount}
+                `).addTo(map);
+            }
+        });
+    </script>
+</body>
+</html>
